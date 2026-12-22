@@ -1,0 +1,5 @@
+<!doctype html><body style="margin:0;background:#c5d0cc;font:13px sans-serif"><div id="o" style="display:grid;grid-template-columns:repeat(6,1fr)"></div><script type="module">
+import {Stage} from "/src/figure.ts"; import {scenes} from "/src/scenes.ts"; import {exercises} from "/src/data.ts";
+const q=new URLSearchParams(location.search),only=q.get("ids")?.split(","),from=+(q.get("from")||0),n=+(q.get("n")||8),S=new Stage(document.createElement("canvas"),false);S.size(330,330,1);
+for(const id of (only??Object.keys(scenes).slice(from,from+n)))for(const [t,w] of [[0,0],[scenes[id].cyc?.4:1,0],[scenes[id].cyc?.4:id.includes("press")&&id!=="shoulder-press"&&id!=="chest-press"||id==="assisted-dip"||id==="calf-raise"?0:1,1]]){S.show(scenes[id],exercises[id].main,exercises[id].help,!!w);S.aim();S.pose(t,w);S.draw();const d=document.createElement("div");d.innerHTML=`<img style="width:100%;display:block" src="${S.renderer.domElement.toDataURL()}">${id} ${w?"WRONG":t}`;o.append(d)}
+document.title="done"</script>
