@@ -26,9 +26,16 @@ Builds the app and updates GitHub Pages. The `dist` folder also works on any oth
 5. If you changed `look`: `npm run embed && npm run scan-test`
 
 ## Scanner accuracy
-118 photos of people exercising (free-exercise-db): right machine first 73%, in the top 3 90%.
-2 phone photos from a real gym (incline and decline bench): both right first. The settings were chosen with these two in view, so they are not proof for new photos.
+| Photos | First guess | Top 3 |
+|---|---|---|
+| 118 of people exercising (free-exercise-db) | 74% | 92% |
+| 71 catalogue pictures from an Indian machine maker | 80% | 96% |
+| 15 openly licensed web photos | 93% | 93% |
+| 2 phone photos from an Indian gym | 1 of 2 | 2 of 2 |
+
+About half of the catalogue pictures helped choose the wording; on the unseen half plus the web photos it was 88% and 95%.
+The catalogue and web pictures are not stored in this repo.
+Still weak: hip thrust, seated biceps curl with a back rest, plate-loaded pec deck, and leg extension vs leg curls.
 Try your own: `npx tsx scripts/try.ts photo.jpg`
-Not tested: lateral raise, hip thrust and assisted pull-up machines.
 
 Form instructions should be checked by a qualified trainer before public launch.
