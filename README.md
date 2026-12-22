@@ -13,8 +13,10 @@ A free, installable web app for gym beginners. No server, no database, no API ke
     npm run dev
 
 ## Publish free
-    npm run build
-Upload the `dist` folder to Cloudflare Pages, Netlify or GitHub Pages. The site must use https for install and offline use.
+Live app: https://shailendra-niranjan.github.io/gym-guide/
+
+    npm run publish-site
+Builds the app and updates GitHub Pages. The `dist` folder also works on any other static host with https.
 
 ## Add or change a machine
 1. Guide text: `src/data.ts`
