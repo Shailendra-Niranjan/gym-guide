@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
         for (const f of readdirSync(`${out}/assets`)) if (f.endsWith(".wasm")) rmSync(`${out}/assets/${f}`);
         if (native) {
           mkdirSync(`${out}/ort`, { recursive: true });
-          for (const e of ["mjs", "wasm"]) copyFileSync(`node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.${e}`, `${out}/ort/ort-wasm-simd-threaded.asyncify.${e}`);
+          for (const e of ["mjs", "wasm"]) copyFileSync(`node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.${e}`, `${out}/ort/ort-wasm-simd-threaded.${e}`);
           if (!existsSync("model")) throw new Error("Run `npm run get-model` first");
           const to = `${out}/models/Xenova/siglip-base-patch16-384`; mkdirSync(`${to}/onnx`, { recursive: true });
           for (const f of ["config.json", "preprocessor_config.json", "onnx/vision_model_quantized.onnx"]) copyFileSync(`model/${f}`, `${to}/${f}`);

@@ -29,7 +29,7 @@ async function start() {
 let id = 0;
 const run = (code, limit = 25000) => new Promise((ok, no) => { const me = ++id, sock = ws, lost = () => no(new Error("the app closed or crashed during: " + code.slice(0, 120)));
   const timer = setTimeout(() => no(new Error("no answer from the app: " + code.slice(0, 120))), limit); sock.addEventListener("close", lost, { once: true }); const f = (e) => {  const m = JSON.parse(e.data); if (m.id !== me) return; clearTimeout(timer); sock.removeEventListener("close", lost); sock.removeEventListener("message", f); m.result?.exceptionDetails ? no(new Error(JSON.stringify(m.result.exceptionDetails.exception?.description))) : ok(m.result?.result?.value); };
-  sock.addEventListener("message", f); sock.send(JSON.stringify({ id: me, method: "Runtime.evaluate", params: { awaitPromise: true, returnByValue: true, expression: `(async()=>{const nap=(ms)=>new Promise(r=>setTimeout(r,ms));${code}})()` } })); });
+  sock.addEventListener("message", f); sock.send(JSON.stringify({ id: me, method: "Runtime.evaluate", params: { userGesture: true, awaitPromise: true, returnByValue: true, expression: `(async()=>{const nap=(ms)=>new Promise(r=>setTimeout(r,ms));${code}})()` } })); });
 const gym = () => run(`location.hash="#/gym"; await nap(1500); return {name:document.querySelector("h1").innerText, machines:[...document.querySelectorAll(".row b")].map(b=>b.innerText).sort(), photo:(document.querySelector(".row img.photo")?.src??"").length}`);
 const same = (a) => a.name === "Test Gym" && a.machines.length === 2 && a.photo > 5000;
 

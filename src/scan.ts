@@ -12,7 +12,7 @@ export function loadScanner(onProgress?: (part: number) => void) {
     const { AutoProcessor, env, SiglipVisionModel, RawImage } = await import("@huggingface/transformers");
     if (NATIVE) { // the scanner ships inside the Android app, so it never needs the internet
       Object.assign(env, { allowRemoteModels: false, allowLocalModels: true, localModelPath: "/models/", useBrowserCache: false, useWasmCache: false });
-      env.backends.onnx.wasm!.wasmPaths = "/ort/";
+      env.backends.onnx.wasm!.wasmPaths = { mjs: "/ort/ort-wasm-simd-threaded.mjs", wasm: "/ort/ort-wasm-simd-threaded.wasm" };
     }
     const progress_callback = (p: ProgressInfo) => { if (p.status === "progress" && p.file.endsWith(".onnx")) onProgress?.(p.loaded / p.total); };
     const [proc, net] = await Promise.all([AutoProcessor.from_pretrained(MODEL), SiglipVisionModel.from_pretrained(MODEL, { dtype: DTYPE, device: "wasm", progress_callback })]);

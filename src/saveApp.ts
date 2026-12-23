@@ -40,5 +40,10 @@ export async function shareBackup(text: string) {
   const { uri } = await Filesystem.writeFile({ path: "gym-guide-backup.json", directory: Directory.Cache, encoding, data: text });
   await Share.share({ title: "Gym Guide backup", files: [uri] }).catch((e) => { if (!/cancel/i.test(String(e?.message))) throw e; });
 }
-/** The phone's back button: go back a screen, or leave the app from the first one. */
-export async function backButton() { const { App } = await import("@capacitor/app"); App.addListener("backButton", ({ canGoBack }) => (canGoBack ? history.back() : App.exitApp())); }
+/** The phone's back button: go back a screen, or leave the app from the home screen. */
+export async function backButton() {
+  const { App } = await import("@capacitor/app");
+  App.addListener("backButton", ({ canGoBack }) => {
+    if (/^(#\/(gym.*)?)?$/.test(location.hash)) App.exitApp(); else if (canGoBack) history.back(); else location.replace("#/gym");
+  });
+}
