@@ -5,5 +5,7 @@ import "@fontsource/barlow-condensed/700.css";
 import "./style.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { NATIVE } from "./platform.ts";
 createRoot(document.getElementById("root")!).render(<App />);
-if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+if (NATIVE) import("./saveApp.ts").then((m) => m.backButton());
+else if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");

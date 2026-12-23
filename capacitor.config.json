@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.shailendraniranjan.gymguide",
+  "appName": "Gym Guide",
+  "webDir": "dist-android",
+  "android": {
+    "backgroundColor": "#e6ebe9"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "LIGHT"
+    }
+  }
+}

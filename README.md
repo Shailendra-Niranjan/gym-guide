@@ -6,17 +6,25 @@ A free, installable web app for gym beginners. No server, no database, no API ke
 - **Machines**: 32 machines and 41 exercises, each with a 3D animation of right form and a common mistake
 - **Scan**: recognises a machine from a photo, on the phone. The photo is never uploaded
 - **Workout days**: six ready plans that use the user's saved machines first
-- User data (saved machines and photos) stays in the phone's browser storage
+- User data (saved machines and photos) stays on the phone
 
 ## Run
     npm install
     npm run dev
 
 ## Publish free
-Live app: https://shailendra-niranjan.github.io/gym-guide/
+Live website: https://shailendra-niranjan.github.io/gym-guide/
 
-    npm run publish-site
-Builds the app and updates GitHub Pages. The `dist` folder also works on any other static host with https.
+Every push to `main` updates the website and builds a new Android test app (see `.github/workflows`).
+`npm run publish-site` updates the website by hand.
+
+## Android app
+Test download: https://github.com/Shailendra-Niranjan/gym-guide/releases/tag/android-test
+
+- Same code as the website, wrapped with Capacitor. The scanner is packed inside, so it works offline from the start
+- The user's gym is saved in the app's private folder and is included in Android's own backup
+- Each build is tried on a virtual phone first (`scripts/android-test.mjs`)
+- Test builds use a public test key. A Play Store version needs its own private key, kept out of this repo
 
 ## Add or change a machine
 1. Guide text: `src/data.ts`

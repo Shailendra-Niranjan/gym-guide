@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { areas, days, exercises, exIn, machineOf, machines, say, type Area, type Day, type Machine } from "./data.ts";
 import { Player, Thumb } from "./Player.tsx";
 import { loadScanner, scan, shrink, type Guess } from "./scan.ts";
-import { backup, remove, restore, save, setGymName, useGymName, useMine, useReady, type Saved } from "./store.ts";
+import { NATIVE } from "./platform.ts";
+import { backup, remove, restore, save, setGymName, useFailed, useGymName, useMine, useReady, type Saved } from "./store.ts";
 
 const go = (h: string) => { location.hash = h; };
 function useRoute() {
@@ -52,6 +53,7 @@ function MyGym({ area }: { area: Filter }) {
   const all = mine.flatMap((s) => { const m = machines.find((k) => k.id === s.id); return m ? [{ s, m }] : []; });
   const list = (a: Filter) => <ul className="list">{all.filter((x) => (area === "All" ? x.m.area === a : matches(x.m, a))).map((x) => <Row key={x.m.id} m={x.m} area={area} photo={x.s.photo} />)}</ul>;
   return <>
+    {useFailed() && <p className="fix" role="alert">Your saved gym couldn't be opened. Nothing was deleted. Close the app and open it again.</p>}
     <header className="top">{edit
       ? <form className="name" onSubmit={(e) => { e.preventDefault(); setGymName(String(new FormData(e.currentTarget).get("n"))); setEdit(false); }}><input name="n" defaultValue={name} maxLength={40} autoFocus aria-label="Gym name" placeholder="Your gym's name" /><button className="main">Save</button></form>
       : <div className="name"><h1>{name || "My gym"}</h1><button onClick={() => setEdit(true)}>{name ? "Rename" : "Name it"}</button></div>}</header>
@@ -79,9 +81,9 @@ function Library({ area }: { area: Filter }) {
 
 function Backup() {
   const [msg, set] = useState(""), file = useRef<HTMLInputElement>(null), mine = useMine();
-  const out = () => { const a = document.createElement("a"), url = URL.createObjectURL(backup()); a.href = url; a.download = "gym-guide-backup.json"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); };
+  const out = () => backup().catch(() => set("The backup couldn't be made. Please try again."));
   return <section className="backup" aria-labelledby="bk"><h2 id="bk">Your data</h2>
-    <p>Your machines and photos are saved only on this phone. Clearing browser data deletes them, so keep a backup file.</p>
+    <p>{NATIVE ? "Your machines and photos are saved inside this app, on this phone. Deleting the app deletes them, so keep a backup file." : "Your machines and photos are saved only on this phone. Clearing browser data deletes them, so keep a backup file."}</p>
     <div className="btns"><button onClick={out} disabled={!mine.length}>Save backup</button><button onClick={() => file.current!.click()}>Load backup</button></div>
     <input ref={file} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { const n = await restore(f, (id) => machines.some((m) => m.id === id)); set(`Loaded ${n} machine${n === 1 ? "" : "s"}.`); } catch { set("That file isn't a Gym Guide backup. Choose the file named gym-guide-backup.json."); } }} />
     <p role="status">{msg}</p></section>;
@@ -123,7 +125,7 @@ function Scan() {
     <header className="top"><h1>{st.k === "done" && st.ok ? "Which one is it?" : "Scan a machine"}</h1>{st.k === "idle" && <p>Stand back so the whole machine is in the photo. The photo stays on your phone.</p>}</header>
     <div className={"shot" + (photo ? "" : " blank")}>{photo ? <img src={photo} alt="Your photo" /> : <Icon n="scan" />}{st.k === "busy" && <i className="beam" />}</div>
     <div role="status">
-      {st.k === "busy" && (st.part !== undefined && st.part < 1 ? <><p>Getting the scanner ready, first time only: {Math.round(st.part * 100)}%</p><progress value={st.part} /></> : <p>Looking at your photo…</p>)}
+      {st.k === "busy" && (st.part !== undefined && st.part < 1 ? <><p>Getting the scanner ready, {NATIVE ? "" : "first time only: "}{Math.round(st.part * 100)}%</p><progress value={st.part} /></> : <p>Looking at your photo…</p>)}
       {st.k === "error" && <p className="fix">{st.msg}</p>}
       {st.k === "done" && !st.ok && <p className="fix">This doesn't look like a gym machine. Try again with the whole machine in view, or pick it from the list.</p>}
     </div>
