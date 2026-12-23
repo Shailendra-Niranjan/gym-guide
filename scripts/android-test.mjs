@@ -5,16 +5,25 @@ const APK = process.argv[2], PKG = "io.github.shailendraniranjan.gymguide.test",
 const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 5e7 }).trim(), sh = (...a) => adb("shell", ...a);
 mkdirSync("screens", { recursive: true });
 const shot = (n) => writeFileSync(`screens/${n}.png`, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 5e7 }));
-const must = (ok, what, more = "") => { console.log(ok ? "✓" : "✗", what, more); if (!ok) { shot("failed"); console.log(adb("logcat", "-d", "-t", "200")); process.exit(1); } };
+const done = [];
+// GitHub hides logs from people who aren't signed in, but shows these short notes to everyone.
+const note = (kind, text) => console.log(`::${kind} title=Virtual phone::${text.slice(-3500).replace(/%/g, "%25").replace(/\r?\n/g, "%0A")}`);
+function fail(what) {
+  let log = ""; try { shot("failed"); log = adb("logcat", "-d", "-t", "3000").split("\n").filter((l) => /chromium|Capacitor|AndroidRuntime|Console|BackupManager|LocalTransport|gymguide/i.test(l)).slice(-22).map((l) => l.slice(19, 260)).join("\n"); } catch (e) { log = String(e); }
+  note("error", `${done.join("\n")}\nFAILED: ${what}\n${log}`); process.exit(1);
+}
+process.on("uncaughtException", (e) => fail(String(e?.stack ?? e).slice(0, 900))); process.on("unhandledRejection", (e) => fail(String(e?.stack ?? e).slice(0, 900)));
+const must = (ok, what, more = "") => { const l = `${ok ? "OK" : "NO"} ${what} ${more}`; console.log(l); done.push(l); if (!ok) fail(what); };
 let ws;
 async function start() {
+  let why = "page never appeared";
   ws?.close(); sh("am", "force-stop", PKG); sh("am", "start", "-W", "-n", `${PKG}/io.github.shailendraniranjan.gymguide.MainActivity`);
   for (let i = 0; i < 60; i++) { await nap(1000); try {
     const pid = sh("pidof", PKG); adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
     const page = (await (await fetch("http://127.0.0.1:9333/json")).json()).find((p) => p.type === "page" && p.url.startsWith("https://localhost"));
     ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, n) => { ws.onopen = r; ws.onerror = n; });
-    if (await run(`return !!document.querySelector("main .btns")`)) return; } catch { /* still starting */ } }
-  must(false, "app opens");
+    if (await run(`return !!document.querySelector("main .btns")`)) return; } catch (e) { why = String(e).slice(0, 300); } }
+  must(false, "app opens", why);
 }
 let id = 0;
 const run = (code) => new Promise((ok, no) => { const me = ++id, f = (e) => { const m = JSON.parse(e.data); if (m.id !== me) return; ws.removeEventListener("message", f); m.result?.exceptionDetails ? no(new Error(JSON.stringify(m.result.exceptionDetails.exception?.description))) : ok(m.result?.result?.value); };
@@ -43,4 +52,4 @@ must(await run(`return location.hash.includes("gym")`), "phone's back button goe
 ws.close(); sh("bmgr", "enable", "true"); sh("bmgr", "transport", "com.android.localtransport/.LocalTransport"); sh("settings", "put", "secure", "backup_local_transport_parameters", "is_encrypted=true");
 const b = sh("bmgr", "backupnow", PKG); must(/Package \S+ with result: Success/.test(b), "Android backup runs", b.split("\n").slice(-3).join(" | "));
 adb("uninstall", PKG); adb("install", APK); await nap(4000); await start(); g = await gym(); must(same(g), "comes back from Android's backup after deleting and reinstalling", JSON.stringify(g));
-console.log("all good"); process.exit(0);
+note("notice", done.join("\n")); process.exit(0);
