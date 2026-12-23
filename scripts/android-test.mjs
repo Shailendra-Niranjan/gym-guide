@@ -9,9 +9,10 @@ const done = [];
 // GitHub hides logs from people who aren't signed in, but shows these short notes to everyone.
 const note = (kind, text) => console.log(`::${kind} title=Virtual phone::${text.slice(-3500).replace(/%/g, "%25").replace(/\r?\n/g, "%0A")}`);
 function fail(what) {
-  let log = ""; try { shot("failed"); log = adb("logcat", "-d", "-t", "3000").split("\n").filter((l) => /chromium|Capacitor|AndroidRuntime|Console|BackupManager|LocalTransport|gymguide/i.test(l)).slice(-22).map((l) => l.slice(19, 260)).join("\n"); } catch (e) { log = String(e); }
+  let log = ""; try { shot("failed"); log = adb("logcat", "-b", "main,system,crash", "-d", "-t", "6000").split("\n").filter((l) => /chromium|Capacitor|AndroidRuntime|Console|BackupManager|LocalTransport|gymguide|lowmemorykiller|lmkd|Fatal signal|DEBUG   :/i.test(l)).slice(-22).map((l) => l.slice(19, 260)).join("\n"); } catch (e) { log = String(e); }
   note("error", `${done.join("\n")}\nFAILED: ${what}\n${log}`); process.exit(1);
 }
+process.on("beforeExit", () => fail("the test stopped early"));
 process.on("uncaughtException", (e) => fail(String(e?.stack ?? e).slice(0, 900))); process.on("unhandledRejection", (e) => fail(String(e?.stack ?? e).slice(0, 900)));
 const must = (ok, what, more = "") => { const l = `${ok ? "OK" : "NO"} ${what} ${more}`; console.log(l); done.push(l); if (!ok) fail(what); };
 let ws;
@@ -26,8 +27,9 @@ async function start() {
   must(false, "app opens", why);
 }
 let id = 0;
-const run = (code) => new Promise((ok, no) => { const me = ++id, f = (e) => { const m = JSON.parse(e.data); if (m.id !== me) return; ws.removeEventListener("message", f); m.result?.exceptionDetails ? no(new Error(JSON.stringify(m.result.exceptionDetails.exception?.description))) : ok(m.result?.result?.value); };
-  ws.addEventListener("message", f); ws.send(JSON.stringify({ id: me, method: "Runtime.evaluate", params: { awaitPromise: true, returnByValue: true, expression: `(async()=>{const nap=(ms)=>new Promise(r=>setTimeout(r,ms));${code}})()` } })); });
+const run = (code, limit = 25000) => new Promise((ok, no) => { const me = ++id, sock = ws, lost = () => no(new Error("the app closed or crashed during: " + code.slice(0, 120)));
+  const timer = setTimeout(() => no(new Error("no answer from the app: " + code.slice(0, 120))), limit); sock.addEventListener("close", lost, { once: true }); const f = (e) => {  const m = JSON.parse(e.data); if (m.id !== me) return; clearTimeout(timer); sock.removeEventListener("close", lost); sock.removeEventListener("message", f); m.result?.exceptionDetails ? no(new Error(JSON.stringify(m.result.exceptionDetails.exception?.description))) : ok(m.result?.result?.value); };
+  sock.addEventListener("message", f); sock.send(JSON.stringify({ id: me, method: "Runtime.evaluate", params: { awaitPromise: true, returnByValue: true, expression: `(async()=>{const nap=(ms)=>new Promise(r=>setTimeout(r,ms));${code}})()` } })); });
 const gym = () => run(`location.hash="#/gym"; await nap(1500); return {name:document.querySelector("h1").innerText, machines:[...document.querySelectorAll(".row b")].map(b=>b.innerText).sort(), photo:(document.querySelector(".row img.photo")?.src??"").length}`);
 const same = (a) => a.name === "Test Gym" && a.machines.length === 2 && a.photo > 5000;
 
@@ -37,7 +39,7 @@ sh("cmd", "connectivity", "airplane-mode", "enable"); await nap(3000);
 must(await run(`return fetch("https://api.github.com/zen").then(()=>false,()=>true)`), "internet is off");
 await run(`[...document.querySelectorAll("button")].find(b=>b.innerText==="Name it").click(); await nap(300); const i=document.querySelector("form.name input"); i.value="Test Gym"; i.form.requestSubmit(); await nap(500);
   location.hash="#/machines/Back"; await nap(800); document.querySelector('[aria-label="Add Lat Pulldown to My gym"]').click(); await nap(800)`);
-const s = await run(`location.hash="#/scan"; await nap(800); const b=Uint8Array.from(atob("${photo}"),c=>c.charCodeAt(0)); const times=[]; for(let n=0;n<2;n++){const d=new DataTransfer(); d.items.add(new File([b],"a.jpg",{type:"image/jpeg"})); const i=document.querySelectorAll("input[type=file]")[1]; i.files=d.files; const t=performance.now(); i.dispatchEvent(new Event("change",{bubbles:true})); await nap(300); while(performance.now()-t<150000&&!/Which one|couldn't load|doesn't look/.test(document.querySelector("main").innerText)) await nap(100); times.push(Math.round(performance.now()-t));} return {times, top:[...document.querySelectorAll(".row b")].map(b=>b.innerText).slice(0,3), text:document.querySelector("[role=status]").innerText}`);
+const s = await run(`location.hash="#/scan"; await nap(800); const b=Uint8Array.from(atob("${photo}"),c=>c.charCodeAt(0)); const times=[]; for(let n=0;n<2;n++){const d=new DataTransfer(); d.items.add(new File([b],"a.jpg",{type:"image/jpeg"})); const i=document.querySelectorAll("input[type=file]")[1]; i.files=d.files; const t=performance.now(); i.dispatchEvent(new Event("change",{bubbles:true})); await nap(300); while(performance.now()-t<150000&&!/Which one|couldn't load|doesn't look/.test(document.querySelector("main").innerText)) await nap(100); times.push(Math.round(performance.now()-t));} return {times, top:[...document.querySelectorAll(".row b")].map(b=>b.innerText).slice(0,3), text:document.querySelector("[role=status]").innerText}`, 330000);
 must(s.top[0]?.startsWith("Leg Press"), "scans with no internet", JSON.stringify(s)); await nap(1500); shot("2-scan");
 await run(`document.querySelector("button.row").click(); await nap(3000)`); shot("3-guide");
 must(await run(`return location.hash.includes("leg-press")&&!!document.querySelector("canvas")`), "opens the guide with its animation");

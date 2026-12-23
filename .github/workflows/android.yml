@@ -10,14 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with: { path: model, key: "model-${{ hashFiles('scripts/get-model.ts') }}" }
-      - run: npm ci
+      - run: for i in 1 2 3; do npm ci --ignore-scripts && exit 0; sleep 15; done; exit 1
       - run: npm run check
       - run: npm run build:android
       - run: cd android && ./gradlew assembleDebug --no-daemon
